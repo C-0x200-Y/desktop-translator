@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; script-src 'self'" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>轻译 · 桌面翻译挂件</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" class="sprite" aria-hidden="true">
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></symbol>
+    <symbol id="i-more" viewBox="0 0 24 24"><path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/></symbol>
+    <symbol id="i-min" viewBox="0 0 24 24"><path d="M6 12h12"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M17 7 7 17M7 7l10 10"/></symbol>
+    <symbol id="i-swap" viewBox="0 0 24 24"><path d="M8 19V5M4 9l4-4 4 4M16 5v14M12 15l4 4 4-4"/></symbol>
+    <symbol id="i-paste" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1.2"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5 15a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="i-speak" viewBox="0 0 24 24"><path d="M11 5 6.5 9H3v6h3.500L11 19zM15.500 9a4 4 0 0 1 0 6M18.500 6a8.500 8.500 0 0 1 0 12"/></symbol>
+    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/></symbol>
+  </svg>
+
+  <!-- Collapsed: a floating seal -->
+  <div id="miniPill" class="mini-seal hidden" title="点击展开 · 按住拖动">
+    <span class="seal">译</span>
+    <span id="pillWatchDot" class="watch-dot hidden" title="复制即译已开启"></span>
+  </div>
+
+  <main id="card" class="card">
+    <header id="dragHeader" class="header">
+      <div class="brand">
+        <span class="seal seal-sm">译</span>
+        <span class="brand-name">轻译</span>
+      </div>
+
+      <div class="window-actions no-drag">
+        <button id="pinBtn" class="icon-btn" title="始终置顶" aria-pressed="true"><svg><use href="#i-pin"/></svg></button>
+        <button id="moreBtn" class="icon-btn" title="外观与快捷键" aria-expanded="false"><svg><use href="#i-more"/></svg></button>
+        <button id="collapseBtn" class="icon-btn" title="收起为印章 (Esc)"><svg><use href="#i-min"/></svg></button>
+        <button id="closeBtn" class="icon-btn close-btn" title="隐藏到系统托盘"><svg><use href="#i-close"/></svg></button>
+      </div>
+    </header>
+
+    <div id="morePopover" class="popover hidden">
+      <div class="pop-row">
+        <span class="pop-label">主题</span>
+        <div class="mini-seg">
+          <button data-theme-value="light">纸白</button>
+          <button data-theme-value="dark">墨夜</button>
+        </div>
+      </div>
+      <div class="pop-row">
+        <span class="pop-label">不透明度</span>
+        <input id="opacitySlider" type="range" min="60" max="100" value="95" aria-label="不透明度" />
+        <span id="opacityValue" class="pop-value">95%</span>
+      </div>
+      <dl class="pop-keys">
+        <dt><kbd>Alt</kbd><kbd>Q</kbd></dt><dd>唤出 / 隐藏</dd>
+        <dt><kbd>Alt</kbd><kbd>T</kbd></dt><dd>翻译剪贴板</dd>
+        <dt><kbd>Enter</kbd></dt><dd>立即翻译</dd>
+        <dt><kbd>Ctrl</kbd><kbd>Shift</kbd><kbd>C</kbd></dt><dd>复制译文</dd>
+        <dt><kbd>Esc</kbd></dt><dd>收起</dd>
+      </dl>
+    </div>
+
+    <nav class="direction" aria-label="翻译方向">
+      <span id="directionThumb" class="direction-thumb"></span>
+      <button data-mode="auto">自动识别</button>
+      <button data-mode="zh-en">中 → 英</button>
+      <button data-mode="en-zh">英 → 中</button>
+    </nav>
+
+    <section class="source">
+      <textarea id="sourceInput" class="source-input" placeholder="输入或粘贴要翻译的文字…" spellcheck="false"></textarea>
+      <div class="source-bar">
+        <span id="charCount" class="meta"></span>
+        <div class="source-tools">
+          <button id="pasteBtn" class="text-btn" title="粘贴并翻译剪贴板内容"><svg><use href="#i-paste"/></svg>粘贴</button>
+          <button id="clearBtn" class="text-btn hidden" title="清空输入"><svg><use href="#i-close"/></svg>清空</button>
+        </div>
+      </div>
+    </section>
+
+    <section class="result">
+      <button id="swapBtn" class="swap-btn" title="把译文放回输入框，反向翻译" disabled><svg><use href="#i-swap"/></svg></button>
+      <div id="progress" class="progress hidden"></div>
+
+      <div id="resultScroll" class="result-scroll">
+        <div id="emptyState" class="state">
+          <div class="empty-mark" aria-hidden="true"><span>文</span><i></i><span>A</span></div>
+          <p class="state-title">中英互译，落笔即得</p>
+          <p class="state-sub">在任何地方复制文字，按 <kbd>Alt</kbd><kbd>T</kbd> 直接翻译</p>
+        </div>
+
+        <div id="loadingState" class="skeleton hidden" aria-label="正在翻译">
+          <i></i><i></i><i></i>
+        </div>
+
+        <div id="errorState" class="state hidden">
+          <p class="state-title error-title">没能翻译出来</p>
+          <p id="errorText" class="state-sub"></p>
+          <button id="retryBtn" class="btn">重新翻译</button>
+        </div>
+
+        <div id="resultContent" class="result-content hidden">
+          <div id="translatedText" class="translated-text"></div>
+          <div id="phoneticText" class="phonetic-text hidden"></div>
+          <div id="dictList" class="dict-list hidden"></div>
+        </div>
+      </div>
+
+      <div id="resultBar" class="result-bar hidden">
+        <span id="engineBadge" class="meta"></span>
+        <div class="result-tools">
+          <button id="speakBtn" class="btn btn-square" title="朗读译文"><svg><use id="speakIcon" href="#i-speak"/></svg></button>
+          <button id="copyBtn" class="btn btn-ink" title="复制译文 (Ctrl+Shift+C)"><svg><use id="copyIcon" href="#i-copy"/></svg><span id="copyLabel">复制</span></button>
+        </div>
+      </div>
+    </section>
+
+    <footer class="footer">
+      <button id="watchBtn" class="switch" role="switch" aria-checked="false" title="开启后，复制文字会自动弹出翻译">
+        <span class="switch-track"><span class="switch-knob"></span></span>
+        复制即译
+      </button>
+      <span class="footer-hint"><kbd>Alt</kbd><kbd>Q</kbd> 随时唤出</span>
+    </footer>
+
+    <div id="toast" class="toast" role="status"></div>
+  </main>
+
+  <script src="renderer.js"></script>
+</body>
+</html>

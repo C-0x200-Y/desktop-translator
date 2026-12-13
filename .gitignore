@@ -1,0 +1,5 @@
+node_modules/
+_backup_before_redesign/
+*.log
+.DS_Store
+Thumbs.db
