@@ -3,6 +3,7 @@
   "version": "1.0.0",
   "description": "Minimalist always-on-top desktop English-Chinese translator widget",
   "main": "src/main.js",
+  "license": "MIT",
   "scripts": {
     "start": "electron ."
   },
